@@ -1,0 +1,25 @@
+name: Bug report
+description: Report a functional issue using fictional or demo data.
+title: "[Bug]: "
+body:
+  - type: markdown
+    attributes:
+      value: Do not attach private documents, databases, credentials, or real exports. See SECURITY.md for security reports.
+  - type: input
+    id: environment
+    attributes:
+      label: FolioMark version, operating system, and browser
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce with demo or fictional data
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected and actual result
+    validations:
+      required: true

@@ -1,0 +1,3 @@
+* text=auto
+foliomark/samples/*.txt text eol=lf
+*.png binary

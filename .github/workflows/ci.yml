@@ -1,0 +1,68 @@
+name: Pilot checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+concurrency:
+  group: checks-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  python:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python: ['3.10', '3.13']
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install .
+      - run: python -m unittest discover -s tests -v
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install build
+      - run: python -m build
+      - name: Verify installed wheel outside checkout
+        run: |
+          python -m pip install dist/*.whl
+          cd "$RUNNER_TEMP"
+          foliomark --version
+          foliomark-data --help
+          python -c "from foliomark.app import create_app; app=create_app('smoke.sqlite3', True); c=app.test_client(); assert c.get('/proofs').status_code == 200; assert c.get('/static/merkle.mjs').status_code == 200; assert c.get('/samples/partner-agreement.txt').status_code == 200"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: foliomark-python-distributions
+          path: dist/*
+          if-no-files-found: error
+  chromium:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: python -m pip install .
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Run the pilot and browser checks
+        run: |
+          python -m foliomark.app --demo --db "$RUNNER_TEMP/foliomark.sqlite3" --port 4574 > "$RUNNER_TEMP/foliomark.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid"' EXIT
+          curl --fail --retry 8 --retry-connrefused http://127.0.0.1:4574/api/health
+          npm run screenshots
+          node --test scripts/pq.test.mjs scripts/proofs.test.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pilot-screenshots
+          path: docs/screenshots/*.png

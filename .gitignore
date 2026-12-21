@@ -1,0 +1,17 @@
+.venv/
+node_modules/
+__pycache__/
+*.py[cod]
+*.sqlite*
+.env
+.env.*
+build/
+dist/
+*.egg-info/
+*.pem
+*.key
+keys/
+pq-keys/
+zk-keys/
+private.json
+.DS_Store
