@@ -7,7 +7,7 @@
     "screenshots": "node scripts/browser.mjs --capture"
   },
   "devDependencies": {
-    "@noble/curves": "2.0.1",
+    "@noble/curves": "2.5.1",
     "playwright": "1.58.2"
   }
 }
